@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8f2">
+  <title>정글 게시판</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='board.css') }}">
+  <script defer src="{{ url_for('static', filename='board.js') }}"></script>
+</head>
+<body>
+  <a class="skip-link" href="#content">본문으로 건너뛰기</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">J</span>
+        <span>정글 게시판</span>
+      </a>
+      <nav aria-label="주 메뉴">
+        <a href="/" data-nav="board">게시판</a>
+        <a href="/assistant" data-nav="assistant">AI 도우미</a>
+      </nav>
+      <a class="button primary top-action" href="/posts/new">+ 글 작성</a>
+    </div>
+  </header>
+  <main id="content" class="container" tabindex="-1">
+    <p class="muted" role="status">불러오는 중…</p>
+  </main>
+  <footer class="footer">정글 게시판</footer>
+</body>
+</html>
