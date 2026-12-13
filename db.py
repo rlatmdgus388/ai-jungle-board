@@ -44,6 +44,12 @@ def init_db():
         );
         CREATE INDEX IF NOT EXISTS comments_post_id ON comments(post_id);
         CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY);
+        CREATE TABLE IF NOT EXISTS rag_embeddings (
+            model TEXT NOT NULL,
+            content_hash TEXT NOT NULL,
+            vector TEXT NOT NULL,
+            PRIMARY KEY (model, content_hash)
+        );
     """)
     with db:
         db.execute("BEGIN IMMEDIATE")

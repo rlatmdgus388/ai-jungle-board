@@ -15,6 +15,8 @@ python -m flask --app app run --debug --port 5071
 
 최초 실행 시 게시글 30개와 댓글 30개를 저장합니다. 기본 DB 경로는 `instance/board.sqlite3`이며, 선택 환경 변수 `BOARD_DATABASE`로 파일 경로를 지정할 수 있습니다. 화면의 작성일은 한국 시간 기준으로 표시합니다.
 
+RAG를 사용하려면 [`.env.example`](.env.example)을 `.env`로 복사하고 `OPENAI_API_KEY`를 입력한 뒤 Flask를 실행합니다. `OPENAI_EMBEDDING_MODEL`의 기본값은 `text-embedding-3-small`, `OPENAI_RAG_MODEL`의 기본값은 `gpt-4.1-mini`입니다. RAG 요청 시 질문과 게시판 청크가 OpenAI API로 전송됩니다. API 키는 서버에서 읽고 `.env`는 Git에 올리지 않습니다.
+
 ## 웹 화면
 
 | 화면 | 경로 | 사용 방법 |
@@ -32,6 +34,7 @@ python -m flask --app app run --debug --port 5071
 | GET | `/api/posts/<id>` | 글 메타데이터, 본문, `comments` |
 | POST | `/api/posts` | `{"author":"student01","title":"제목","body":"본문","tags":["태그"]}` · 생성된 글과 HTTP 201 |
 | POST | `/api/posts/<id>/comments` | `{"author":"student02","body":"댓글"}` · 생성된 댓글과 HTTP 201 |
+| POST | `/api/rag/ask` | `{"question":"질문"}` · `{"answer":"답변","sources":[{"id":3,"title":"참고 게시글"}]}` |
 
 게시글과 댓글 작성 요청에는 `Content-Type: application/json`을 사용합니다. 게시글 태그는 생략할 수 있습니다. 입력 오류는 HTTP 400, 존재하지 않는 게시글은 HTTP 404와 함께 `{"error":{"code":"...","message":"..."}}` 형식으로 반환합니다.
 
@@ -40,16 +43,41 @@ python -m flask --app app run --debug --port 5071
 - `posts` · 정수 ID, 제목, 본문, 작성자, 태그 배열(JSON), 작성 시각
 - `comments` · 정수 ID, 게시글 ID(외래 키), 작성자, 본문, 작성 시각
 - `metadata` · 초기 데이터 적용 여부
+- `rag_embeddings` · 임베딩 모델과 청크 내용 해시별 벡터 캐시
 - 예시 데이터는 [data/posts.json](data/posts.json)에 있습니다. 작성 시각은 ISO 8601 형식의 UTC로 저장합니다.
 
-## AI 연결 지점
+## RAG 구현
 
-[app.py](app.py)의 아래 경로에 AI 핸들러를 연결하면 [board.js](static/board.js)에서 응답을 표시합니다. 현재 세 경로는 HTTP 501과 `ai_not_implemented`를 반환합니다.
+1. 각 게시글의 제목·태그를 붙여 본문과 댓글을 문서로 구성합니다. 긴 본문과 댓글은 750자 단위로 나누고 이전 청크 끝의 100자를 겹칩니다.
+2. OpenAI 임베딩 API로 질문과 게시판 청크를 벡터로 만듭니다. 청크 벡터는 SQLite에 캐시하고, 질문할 때 새로 생긴 글이나 댓글의 청크만 추가로 임베딩합니다.
+3. 코사인 유사도가 높은 청크 최대 5개를 고릅니다. 유사도가 0.35 미만인 청크는 제외합니다. 남은 청크가 없으면 답변 모델 호출을 생략하고 근거 부족 응답을 반환합니다.
+4. Responses API에 질문과 청크를 전달합니다. 모델이 참고한 게시글 ID를 반환하면 서버가 실제 검색 결과와 대조해 제목을 붙입니다. 유효한 출처가 없으면 근거 부족 응답을 반환합니다. `/assistant`에서 답변과 원문 링크를 확인할 수 있습니다.
+
+게시글 내용이 그대로 있어도 질문별 검색 결과가 달라질 수 있습니다. 검색 점수와 답변 근거를 각각 확인하는 이유입니다. 현재 검색은 작은 게시판에 맞춘 전체 벡터 비교 방식입니다. 데이터가 커지면 벡터 인덱스로 옮기고 한국어 질문 표본을 늘려 유사도 기준을 조정할 수 있습니다.
+
+## RAG 테스트 질문과 결과
+
+아래는 OpenAI HTTP 응답을 모의한 자동 테스트 결과입니다. 실제 모델 답변 품질과 유사도 기준은 API 키 설정 후 확인해야 합니다.
+
+| 질문 | 확인한 결과 |
+| --- | --- |
+| 프로세스와 스레드가 공유하는 자원은 무엇인가요? | 코드와 힙 공유 · `#3 프로세스와 스레드는 어떤 자원을 공유하나요?` |
+| BFS에서 방문 표시는 언제 하나요? | 큐에 넣을 때 방문 표시 · `#12 BFS에서 방문 표시를 넣는 위치` |
+| ETag가 일치하면 서버는 어떤 응답을 주나요? | 일반적으로 304 응답 · `#10 HTTP 캐시의 ETag와 만료 시간` |
+| 문서를 나눌 때 청크 크기는 어떻게 비교하나요? | 질문의 답이 한 청크에 들어가는지 확인 · `#1 RAG에서 청크 크기는 어떻게 정하나요?` |
+| 달에서 가져온 암석의 성분은 무엇인가요? | 근거 부족 응답과 빈 참고 게시글 목록 |
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+## 나머지 AI 연결 지점
+
+[app.py](app.py)의 아래 경로에 AI 핸들러를 연결하면 [board.js](static/board.js)에서 응답을 표시합니다. 현재 두 경로는 HTTP 501과 `ai_not_implemented`를 반환합니다.
 
 | 메서드와 경로 | UI 요청 본문 | UI에서 읽는 성공 응답 |
 | --- | --- | --- |
-| `POST /api/rag/ask` | `{question}` | `{answer, sources}` |
 | `POST /api/agent/run` | `{request, title, body, tags}` | `{answer, sources, suggested_title, suggested_tags, tools}` |
 | `POST /api/posts/<id>/summary` | `{}` | `{answer, sources}` |
 
-`answer`는 출력할 문자열입니다. `sources`는 각 항목에 게시글 `id`와 `title`을 담는 배열입니다. `suggested_tags`와 `tools`는 문자열 배열입니다. 초안 점검에서 중복 가능성과 새 글 또는 댓글 작성 제안은 `answer`에 담을 수 있습니다. 글 저장은 별도 버튼으로 실행됩니다. RAG·MCP·Agent의 실행 결과와 테스트 질문은 AI 연결 후 작성할 항목입니다.
+`answer`는 출력할 문자열입니다. `sources`는 각 항목에 게시글 `id`와 `title`을 담는 배열입니다. `suggested_tags`와 `tools`는 문자열 배열입니다. 초안 점검에서 중복 가능성과 새 글 또는 댓글 작성 제안은 `answer`에 담을 수 있습니다. 글 저장은 별도 버튼으로 실행됩니다.

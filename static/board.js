@@ -69,7 +69,9 @@ function renderAI(result, panel) {
     const references = node("ul", "references");
     for (const source of result.sources) {
       const item = node("li");
-      item.append(postLink(source));
+      const link = postLink(source);
+      link.textContent = "#" + source.id + " " + source.title;
+      item.append(link);
       references.append(item);
     }
     panel.append(node("h3", "", "참고 게시글"), references);

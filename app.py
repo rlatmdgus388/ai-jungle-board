@@ -2,9 +2,11 @@ import os
 from pathlib import Path
 
 from flask import Flask, jsonify, render_template, request
+from openai import APIError, AuthenticationError, RateLimitError
 from werkzeug.exceptions import HTTPException
 
 from db import close_db, get_db, init_db, insert_comment, insert_post, serialize_post, timestamp
+from rag import RAGResponseError, answer_question
 
 
 def error(message, status, code):
@@ -46,6 +48,9 @@ def create_app(test_config=None):
     app.config.from_mapping(
         DATABASE=os.environ.get("BOARD_DATABASE") or str(Path(app.instance_path) / "board.sqlite3"),
         MAX_CONTENT_LENGTH=256 * 1024,
+        OPENAI_API_KEY=os.getenv("OPENAI_API_KEY", ""),
+        OPENAI_EMBEDDING_MODEL=os.getenv("OPENAI_EMBEDDING_MODEL", "text-embedding-3-small"),
+        OPENAI_RAG_MODEL=os.getenv("OPENAI_RAG_MODEL", "gpt-4.1-mini"),
     )
     if test_config:
         app.config.update(test_config)
@@ -136,6 +141,26 @@ def create_app(test_config=None):
         return jsonify(comment), 201
 
     @app.post("/api/rag/ask")
+    def ask_rag():
+        try:
+            question = required_text(json_object(), "question", "질문", 2000)
+        except ValueError as exc:
+            return error(str(exc), 400, "invalid_input")
+
+        api_key = app.config["OPENAI_API_KEY"].strip()
+        if not api_key:
+            return error("RAG를 사용하려면 서버에 OPENAI_API_KEY를 설정해 주세요.", 503, "rag_not_configured")
+
+        try:
+            return jsonify(answer_question(question, api_key))
+        except AuthenticationError:
+            return error("OpenAI 인증에 실패했습니다. 서버의 API 키를 확인해 주세요.", 502, "rag_auth_failed")
+        except RateLimitError:
+            return error("OpenAI API의 사용 한도에 도달했습니다. 잠시 후 다시 시도하거나 API 사용량을 확인해 주세요.", 503, "rag_rate_limited")
+        except (APIError, RAGResponseError) as exc:
+            app.logger.warning("RAG request failed: %s", type(exc).__name__)
+            return error("AI 답변을 생성하지 못했습니다. 잠시 후 다시 시도해 주세요.", 502, "rag_upstream_failed")
+
     @app.post("/api/agent/run")
     @app.post("/api/posts/<int:post_id>/summary")
     def ai_pending(post_id=None):
