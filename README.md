@@ -44,6 +44,7 @@ RAG를 사용하려면 [`.env.example`](.env.example)을 `.env`로 복사하고 
 - `comments` · 정수 ID, 게시글 ID(외래 키), 작성자, 본문, 작성 시각
 - `metadata` · 초기 데이터 적용 여부
 - `rag_embeddings` · 임베딩 모델과 청크 내용 해시별 벡터 캐시
+- `tool_call_logs` · 도구 이름, 호출 경로, 성공 여부, 오류 코드, 호출 시각
 - 예시 데이터는 [data/posts.json](data/posts.json)에 있습니다. 작성 시각은 ISO 8601 형식의 UTC로 저장합니다.
 
 ## RAG 구현
@@ -69,6 +70,25 @@ RAG를 사용하려면 [`.env.example`](.env.example)을 `.env`로 복사하고 
 
 ```bash
 python -m unittest discover -s tests -v
+```
+
+## MCP 도구
+
+MCP Python SDK의 표준 입출력(`stdio`) 서버로 게시판 기능을 제공합니다. MCP 클라이언트에 명령 `python -m mcp_server`를 등록하고 작업 디렉터리를 프로젝트 폴더로 지정합니다. 필요하면 `BOARD_DATABASE`로 Flask와 같은 SQLite 파일을 지정합니다.
+
+| 도구 | 입력과 결과 |
+| --- | --- |
+| `search_posts` | `keyword`, `tag`, `date_from`, `date_to` 중 하나 이상으로 검색합니다. 날짜 형식은 `YYYY-MM-DD`이며 한국 시간 기준 양끝 날짜를 포함합니다. |
+| `get_post` | `post_id`로 게시글의 본문과 댓글을 조회합니다. |
+| `summarize_thread` | `post_id`로 글의 요지와 댓글 흐름을 작성 순서대로 요약합니다. |
+| `suggest_tags` | `title` 또는 `body`에 맞는 태그를 추천합니다. `tags`로 이미 입력한 태그를 넘길 수 있습니다. |
+| `detect_duplicate` | `title` 또는 `body`와 유사한 게시글을 찾고, 유사도와 중복 가능성을 반환합니다. |
+| `create_post_draft` | `title` 또는 `body`를 받아 제목, 본문 개요, 태그를 제안합니다. |
+
+도구마다 입력 스키마를 공개하며, 잘못된 인자나 없는 게시글은 MCP 오류 결과와 메시지로 반환합니다. 도구 실행 결과는 호출 경로와 함께 SQLite에 기록합니다. 아래 테스트는 실제 MCP 클라이언트 프로세스에서 도구 목록, 호출 결과와 오류를 확인합니다.
+
+```bash
+python -m unittest discover -s tests -p 'test_mcp.py' -v
 ```
 
 ## 나머지 AI 연결 지점

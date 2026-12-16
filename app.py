@@ -5,7 +5,7 @@ from flask import Flask, jsonify, render_template, request
 from openai import APIError, AuthenticationError, RateLimitError
 from werkzeug.exceptions import HTTPException
 
-from db import close_db, get_db, init_db, insert_comment, insert_post, serialize_post, timestamp
+from db import close_db, fetch_post, get_db, init_db, insert_comment, insert_post, serialize_post, timestamp
 from rag import RAGResponseError, answer_question
 
 
@@ -92,14 +92,9 @@ def create_app(test_config=None):
 
     @app.get("/api/posts/<int:post_id>")
     def get_post(post_id):
-        db = get_db()
-        row = db.execute("SELECT * FROM posts WHERE id = ?", (post_id,)).fetchone()
-        if row is None:
+        post = fetch_post(post_id)
+        if post is None:
             return error("게시글을 찾을 수 없습니다.", 404, "post_not_found")
-        post = serialize_post(row)
-        post["comments"] = [dict(comment) for comment in db.execute("""
-            SELECT id, author, body, created_at FROM comments WHERE post_id = ? ORDER BY id
-        """, (post_id,))]
         return jsonify(post)
 
     @app.post("/api/posts")

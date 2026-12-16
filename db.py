@@ -50,6 +50,15 @@ def init_db():
             vector TEXT NOT NULL,
             PRIMARY KEY (model, content_hash)
         );
+        CREATE TABLE IF NOT EXISTS tool_call_logs (
+            id INTEGER PRIMARY KEY,
+            tool_name TEXT NOT NULL,
+            origin TEXT NOT NULL,
+            run_id TEXT,
+            status TEXT NOT NULL,
+            error_code TEXT,
+            created_at TEXT NOT NULL
+        );
     """)
     with db:
         db.execute("BEGIN IMMEDIATE")
@@ -83,4 +92,16 @@ def insert_comment(post_id, comment, created_at, db):
 def serialize_post(row):
     post = dict(row)
     post["tags"] = json.loads(post["tags"])
+    return post
+
+
+def fetch_post(post_id):
+    db = get_db()
+    row = db.execute("SELECT * FROM posts WHERE id = ?", (post_id,)).fetchone()
+    if row is None:
+        return None
+    post = serialize_post(row)
+    post["comments"] = [dict(comment) for comment in db.execute("""
+        SELECT id, author, body, created_at FROM comments WHERE post_id = ? ORDER BY id
+    """, (post_id,))]
     return post
