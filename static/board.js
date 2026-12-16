@@ -60,10 +60,20 @@ async function withStatus(button, status, action) {
 
 function renderAI(result, panel) {
   panel.replaceChildren();
+  const duplicateLabels = { low: "낮음", possible: "있음", high: "높음" };
+  if (result.duplicate_level) {
+    panel.append(node("p", "", "중복 가능성 · " + duplicateLabels[result.duplicate_level]));
+  }
   if (result.answer) panel.append(node("p", "prose", result.answer));
+  if (result.recommendation) panel.append(node("p", "prose", result.recommendation));
   if (result.suggested_title) panel.append(node("p", "", "추천 제목 · " + result.suggested_title));
   if (result.suggested_tags?.length) {
     panel.append(node("h3", "", "추천 태그"), tagsList(result.suggested_tags));
+  }
+  if (result.outline?.length) {
+    const outline = node("ol", "references");
+    for (const step of result.outline) outline.append(node("li", "", step));
+    panel.append(node("h3", "", "본문 구성"), outline);
   }
   if (result.sources?.length) {
     const references = node("ul", "references");
@@ -270,9 +280,13 @@ function showAssistant() {
   document.title = "AI 도우미 | 정글 게시판";
   main.innerHTML = `
     <div class="narrow">
-      <section class="hero"><h1>AI 도우미</h1><p>게시판에서 궁금한 내용을 질문해 보세요.</p></section>
+      <section class="hero"><h1>AI 도우미</h1><p>게시판에 질문하거나 Agent에 글쓰기와 댓글 요약을 요청해 보세요.</p></section>
       <section class="surface reading">
         <form id="question-form" class="form">
+          <label>처리 방식<select name="mode">
+            <option value="rag">RAG 질문 답변</option>
+            <option value="agent">Agent 요청</option>
+          </select></label>
           <label>질문<textarea name="question" rows="4" required maxlength="2000" placeholder="예: 프로세스와 스레드의 차이를 설명한 글을 찾아줘."></textarea></label>
           <div class="form-actions"><button class="button primary" type="submit">질문하기</button></div>
           <p id="question-status" class="status" role="status"></p>
@@ -292,7 +306,10 @@ function showAssistant() {
     panel.replaceChildren();
     withStatus(form.querySelector("button"), document.querySelector("#question-status"), async () => {
       if (!question) throw new Error("질문을 입력해 주세요.");
-      renderAI(await api("/api/rag/ask", { question }), panel);
+      const result = form.elements.mode.value === "agent"
+        ? await api("/api/agent/run", { request: question })
+        : await api("/api/rag/ask", { question });
+      renderAI(result, panel);
     });
   });
 }

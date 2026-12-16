@@ -59,6 +59,15 @@ def init_db():
             error_code TEXT,
             created_at TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS agent_runs (
+            id TEXT PRIMARY KEY,
+            intent TEXT NOT NULL,
+            status TEXT NOT NULL,
+            steps TEXT NOT NULL,
+            issues TEXT NOT NULL,
+            started_at TEXT NOT NULL,
+            finished_at TEXT
+        );
     """)
     with db:
         db.execute("BEGIN IMMEDIATE")

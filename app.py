@@ -5,6 +5,7 @@ from flask import Flask, jsonify, render_template, request
 from openai import APIError, AuthenticationError, RateLimitError
 from werkzeug.exceptions import HTTPException
 
+from board_agent import AgentRequest, run_agent
 from db import close_db, fetch_post, get_db, init_db, insert_comment, insert_post, serialize_post, timestamp
 from rag import RAGResponseError, answer_question
 
@@ -157,9 +158,19 @@ def create_app(test_config=None):
             return error("AI 답변을 생성하지 못했습니다. 잠시 후 다시 시도해 주세요.", 502, "rag_upstream_failed")
 
     @app.post("/api/agent/run")
+    def agent():
+        try:
+            message = AgentRequest.model_validate(json_object())
+        except ValueError:
+            return error("요청 문장, 제목, 본문, 태그 또는 게시글 ID를 확인해 주세요.", 400, "invalid_input")
+        return jsonify(run_agent(message))
+
     @app.post("/api/posts/<int:post_id>/summary")
-    def ai_pending(post_id=None):
-        # Replace each registered route with its AI handler when integrating.
-        return error("AI 기능은 아직 연결되지 않았습니다.", 501, "ai_not_implemented")
+    def summarize_post(post_id):
+        try:
+            message = AgentRequest(request="이 게시글의 본문과 댓글 흐름을 요약해 주세요.", post_id=post_id)
+        except ValueError:
+            return error("게시글 ID를 확인해 주세요.", 400, "invalid_input")
+        return jsonify(run_agent(message))
 
     return app

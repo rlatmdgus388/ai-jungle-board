@@ -193,7 +193,7 @@ def create_post_draft(args):
     substantive = [line for line in sentences if not re.search(r"올려도 될|새 글로 올릴", line)]
     title = args.title or next(iter(substantive or sentences), "")
     title = re.sub(r"^(질문\s*[:：]\s*|\[질문\]\s*)", "", title).strip()
-    title = re.sub(r"\s*(아직\s+)?(헷갈립니다|궁금합니다|질문입니다)[.!?]?$", "", title)
+    title = re.sub(r"(?:이|가|을|를)?\s+(?:아직\s+)?(?:헷갈립니다|궁금합니다|질문입니다)[.!?]?$", "", title)
     title = title.replace("차이를 공부했는데", "차이와").rstrip(" .!。")
     return {
         "suggested_title": excerpt(title or "학습 질문", limit=75),
