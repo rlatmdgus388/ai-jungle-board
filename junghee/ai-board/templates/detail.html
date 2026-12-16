@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}게시글{% endblock %}
+{% block content %}
+<section class="card" id="post"><p>불러오는 중…</p></section>
+
+<section class="card">
+  <div class="row">
+    <h2>AI 요약</h2>
+    <button class="btn primary" id="summaryBtn" type="button">AI 요약</button>
+  </div>
+  <div id="summary" class="muted">버튼을 누르면 summarize_thread tool이 본문과 댓글 흐름을 요약합니다.</div>
+</section>
+
+<section class="card">
+  <h2>댓글</h2>
+  <ul class="comments" id="comments"></ul>
+  <form id="commentForm" class="stack">
+    <input id="cAuthor" placeholder="작성자 (예: student01)">
+    <textarea id="cBody" rows="3" placeholder="댓글 내용"></textarea>
+    <button class="btn" type="submit">댓글 작성</button>
+    <p class="error" id="cError"></p>
+  </form>
+</section>
+{% endblock %}
+{% block script %}
+<script>
+const POST_ID = {{ post_id }};
+async function load() {
+  const p = await api(`/api/posts/${POST_ID}`);
+  $("#post").innerHTML = `
+    <p class="muted">#${p.id} · ${esc(p.author)} · ${fmtDate(p.created_at)}</p>
+    <h1>${esc(p.title)}</h1>
+    <div>${tagChips(p.tags)}</div>
+    <div class="body">${esc(p.body)}</div>`;
+  $("#comments").innerHTML = p.comments.map((c) => `
+    <li><b>${esc(c.author)}</b> <span class="muted">${fmtDate(c.created_at)}</span><div>${esc(c.body)}</div></li>`).join("")
+    || `<li class="muted">아직 댓글이 없습니다.</li>`;
+}
+$("#summaryBtn").addEventListener("click", async () => {
+  const box = $("#summary");
+  box.innerHTML = `<span class="spin"></span> 요약 중…`;
+  const out = await api(`/api/posts/${POST_ID}/summary`, { method: "POST" });
+  if (!out.ok) { box.innerHTML = `<p class="error">${esc(out.error.message)}</p>`; return; }
+  const r = out.result;
+  box.innerHTML = `<div class="body">${esc(r.summary)}</div>` +
+    (r.heated_comments.length ? `<p class="warn">논쟁 신호가 있는 댓글 ${r.heated_comments.length}개</p>` : "");
+});
+$("#commentForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("#cError").textContent = "";
+  try {
+    await api(`/api/posts/${POST_ID}/comments`, { method: "POST", body: { author: $("#cAuthor").value, body: $("#cBody").value } });
+    $("#cBody").value = "";
+    load();
+  } catch (err) { $("#cError").textContent = err.message; }
+});
+load().catch(() => { $("#post").innerHTML = "<p class='error'>게시글을 찾을 수 없습니다.</p>"; });
+</script>
+{% endblock %}

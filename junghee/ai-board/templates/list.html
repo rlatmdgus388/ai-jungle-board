@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}게시글 목록{% endblock %}
+{% block nav_list %}on{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="row">
+    <h1>게시글 목록</h1>
+    <a class="btn primary" href="/write">새 글 쓰기</a>
+  </div>
+  <form class="filters" id="filterForm">
+    <input id="keyword" placeholder="제목·본문 키워드">
+    <select id="tag"><option value="">모든 태그</option></select>
+    <button class="btn" type="submit">검색</button>
+  </form>
+  <table class="posts">
+    <thead><tr><th>#</th><th>제목</th><th>작성자</th><th>태그</th><th>작성일</th></tr></thead>
+    <tbody id="postRows"><tr><td colspan="5">불러오는 중…</td></tr></tbody>
+  </table>
+</section>
+{% endblock %}
+{% block script %}
+<script>
+async function load() {
+  const qs = new URLSearchParams({ keyword: $("#keyword").value, tag: $("#tag").value });
+  const data = await api("/api/posts?" + qs);
+  const sel = $("#tag");
+  if (sel.options.length === 1) data.tags.forEach((t) => sel.append(new Option(t, t)));
+  $("#postRows").innerHTML = data.posts.map((p) => `
+    <tr>
+      <td>${p.id}</td>
+      <td><a href="/posts/${p.id}">${esc(p.title)}</a> <span class="muted">[${p.comment_count}]</span></td>
+      <td>${esc(p.author)}</td>
+      <td>${tagChips(p.tags)}</td>
+      <td class="muted">${fmtDate(p.created_at)}</td>
+    </tr>`).join("") || `<tr><td colspan="5">게시글이 없습니다.</td></tr>`;
+}
+$("#filterForm").addEventListener("submit", (e) => { e.preventDefault(); load(); });
+load();
+</script>
+{% endblock %}

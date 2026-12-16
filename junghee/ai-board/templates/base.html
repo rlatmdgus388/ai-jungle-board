@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}정글 게시판{% endblock %} · AI 도우미</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/">🌴 정글 게시판</a>
+  <nav>
+    <a href="/" class="{% block nav_list %}{% endblock %}">게시글 목록</a>
+    <a href="/write" class="{% block nav_write %}{% endblock %}">글쓰기</a>
+    <a href="/assistant" class="{% block nav_ai %}{% endblock %}">AI 도우미</a>
+  </nav>
+  <span class="status" id="status">상태 확인 중…</span>
+</header>
+<main class="wrap">
+{% block content %}{% endblock %}
+</main>
+<script src="{{ url_for('static', filename='common.js') }}"></script>
+{% block script %}{% endblock %}
+</body>
+</html>

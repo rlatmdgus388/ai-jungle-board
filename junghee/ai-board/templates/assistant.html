@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}AI 도우미{% endblock %}
+{% block nav_ai %}on{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>AI 도우미</h1>
+  <div class="tabs">
+    <button class="tab on" data-mode="rag" type="button">RAG 질문 답변</button>
+    <button class="tab" data-mode="agent" type="button">Agent 실행</button>
+  </div>
+  <p class="muted" id="modeHelp"></p>
+  <form id="askForm" class="stack">
+    <textarea id="question" rows="3" placeholder="질문을 입력하세요"></textarea>
+    <div class="examples" id="examples"></div>
+    <button class="btn primary" type="submit" id="askBtn">질문하기</button>
+  </form>
+</section>
+
+<div class="split">
+  <section class="card">
+    <h2>답변</h2>
+    <div id="answer" class="muted">아직 질문하지 않았습니다.</div>
+  </section>
+  <section class="card">
+    <h2>참고 게시글</h2>
+    <ul class="refs" id="refs"><li class="muted">—</li></ul>
+  </section>
+</div>
+{% endblock %}
+{% block script %}
+<script>
+const MODES = {
+  rag: { help: "질문 → embedding 검색(top-k) → 기준값 이상인 글만 context로 → Claude가 출처 [#번호]를 붙여 답변. 관련 글이 없으면 '근거 부족'.",
+         examples: ["RAG에서 chunk size와 overlap은 어떻게 정하나요?", "프로세스와 스레드 문맥 교환 비용 차이를 설명한 글 찾아줘", "쿠버네티스 파드 오토스케일링 설정법은?"] },
+  agent: { help: "요청 유형 분류 → Claude가 tool을 골라 반복 호출(최대 6단계, 같은 호출 차단) → 최종 답변 + 사용한 tool 목록 + 실행 로그.",
+           examples: ["프로세스와 스레드 차이를 설명한 글을 찾아줘", "22번 게시글 댓글 흐름을 정리해줘", "논쟁이 심한 댓글이 있는지 봐줘", "이번 주 많이 나온 주제를 알려줘", "Agent 실행 로그 남기는 글 제목과 태그 추천해줘"] },
+};
+let mode = "rag";
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("on", b.dataset.mode === m));
+  $("#modeHelp").textContent = MODES[m].help;
+  $("#examples").innerHTML = MODES[m].examples.map((q) => `<button type="button" class="chip ex">${esc(q)}</button>`).join("");
+  document.querySelectorAll(".ex").forEach((b) => b.addEventListener("click", () => { $("#question").value = b.textContent; }));
+}
+document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
+setMode("rag");
+
+$("#askForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const q = $("#question").value.trim();
+  if (!q) return;
+  $("#answer").innerHTML = `<span class="spin"></span> ${mode === "rag" ? "검색하고 답변 만드는 중…" : "Agent 실행 중…"}`;
+  $("#refs").innerHTML = "";
+  $("#askBtn").disabled = true;
+  try {
+    if (mode === "rag") {
+      const r = await api("/api/rag/ask", { method: "POST", body: { question: q } });
+      $("#answer").innerHTML = (r.insufficient ? `<p class="warn">근거 부족</p>` : "") + `<div class="body">${linkify(esc(r.answer))}</div>` +
+        `<details><summary>검색된 chunk와 유사도 (관련 기준: ${esc(r.threshold)})</summary>${r.retrieved.map((h) =>
+          `<div class="hit ${h.relevant ? "" : "dim"}"><b>#${h.post_id} ${esc(h.title)}</b> · cosine ${h.score} · z ${h.z} ${h.relevant ? "✅ 사용" : "⛔ 기준 미달"}<pre>${esc(h.chunk)}</pre></div>`).join("")}</details>`;
+      $("#refs").innerHTML = r.sources.map((s) =>
+        `<li><a href="/posts/${s.id}">#${s.id} ${esc(s.title)}</a> <span class="muted">유사도 ${s.score}${s.cited ? " · 답변에 인용" : ""}</span></li>`).join("")
+        || `<li class="muted">기준값을 넘은 글이 없습니다.</li>`;
+    } else {
+      const run = await api("/api/agent/run", { method: "POST", body: { request: q } });
+      $("#answer").innerHTML = renderRun(run, { refsInline: false });
+      $("#refs").innerHTML = refList(run.references);
+    }
+  } catch (err) {
+    $("#answer").innerHTML = `<p class="error">${esc(err.message)}</p>`;
+  } finally { $("#askBtn").disabled = false; }
+});
+</script>
+{% endblock %}

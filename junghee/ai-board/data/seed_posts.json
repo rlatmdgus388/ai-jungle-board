@@ -1,0 +1,354 @@
+[
+  {
+    "title": "RAG에서 chunk size는 어떻게 정하나요?",
+    "body": "게시판 도우미 과제에서 RAG를 붙이고 있는데, 문서를 나눌 때 chunk size와 overlap 기준이 궁금합니다. 처음에는 1000자로 잘랐는데 질문과 상관없는 내용이 같이 딸려 와서 답변이 장황해졌습니다. 반대로 200자로 줄이니 문장이 중간에 끊겨서 맥락이 사라지는 느낌이었습니다. 게시판 글은 보통 짧은데, 댓글까지 포함하면 길어지는 글도 있습니다. 실무에서는 토큰 수 기준으로 자르는지, 문단이나 문장 경계로 자르는지, overlap은 보통 몇 퍼센트 정도 두는지 경험 공유 부탁드립니다. 그리고 제목과 태그도 chunk마다 붙여야 검색이 잘 되는지도 궁금합니다. 제목만 따로 embedding해서 섞어 쓰는 방법도 봤는데 어떤 게 나은지 모르겠어요.",
+    "author": "student01",
+    "tags": ["RAG", "embedding", "chunking"],
+    "created_at": "2026-12-08T09:30:00",
+    "comments": [
+      {"author": "student02", "body": "문서 종류에 따라 다르지만 overlap을 10~20% 정도 두면 맥락 보존에 도움이 됩니다.", "created_at": "2026-12-08T10:00:00"},
+      {"author": "student07", "body": "저는 문단 경계로 먼저 자르고 너무 긴 문단만 다시 잘랐어요. 제목은 모든 chunk 앞에 붙이니까 검색 정확도가 확실히 올라갔습니다.", "created_at": "2026-12-08T11:20:00"},
+      {"author": "student11", "body": "게시글이 짧으면 굳이 자르지 말고 글 하나를 통째로 embedding해도 괜찮더라고요.", "created_at": "2026-12-08T13:05:00"}
+    ]
+  },
+  {
+    "title": "embedding 모델은 한국어면 어떤 걸 써야 하나요?",
+    "body": "Claude API에는 embedding 기능이 없어서 다른 걸 써야 한다고 들었습니다. 한국어 게시글을 검색하려면 다국어 모델을 써야 하는지, 로컬에서 돌릴 수 있는 가벼운 모델이 있는지 궁금합니다.",
+    "author": "student03",
+    "tags": ["embedding", "RAG", "Claude"],
+    "created_at": "2026-12-08T14:10:00",
+    "comments": [
+      {"author": "student05", "body": "sentence-transformers의 paraphrase-multilingual-MiniLM 계열이 가볍고 한국어도 꽤 잘 됩니다.", "created_at": "2026-12-08T15:00:00"},
+      {"author": "student01", "body": "Anthropic 문서에서는 Voyage AI를 추천하더라고요. API 키가 따로 필요합니다.", "created_at": "2026-12-08T15:40:00"}
+    ]
+  },
+  {
+    "title": "cosine similarity 값이 몇 이상이면 관련 있다고 봐야 하나요?",
+    "body": "top-k로 3개를 뽑으면 질문과 전혀 상관없는 글도 항상 3개가 나옵니다. 유사도 기준값을 두려고 하는데 0.5인지 0.7인지 감이 안 옵니다. 모델마다 다른 건가요?",
+    "author": "student04",
+    "tags": ["RAG", "embedding", "similarity"],
+    "created_at": "2026-12-09T10:15:00",
+    "comments": [
+      {"author": "student02", "body": "모델마다 분포가 달라서 직접 질문 몇 개로 점수를 찍어 보고 정하는 게 제일 정확해요.", "created_at": "2026-12-09T11:00:00"},
+      {"author": "student09", "body": "기준값 아래면 '근거 부족'이라고 답하게 해 두면 엉뚱한 답을 많이 줄일 수 있습니다.", "created_at": "2026-12-09T12:30:00"}
+    ]
+  },
+  {
+    "title": "MCP랑 그냥 function calling은 뭐가 다른가요?",
+    "body": "Claude의 tool use로도 함수를 부를 수 있는데 MCP를 따로 쓰는 이유가 궁금합니다. MCP 서버를 만들면 무엇이 좋아지나요?",
+    "author": "student06",
+    "tags": ["MCP", "tool-use", "Claude"],
+    "created_at": "2026-12-09T16:20:00",
+    "comments": [
+      {"author": "student08", "body": "tool use는 모델과 앱 사이의 약속이고, MCP는 앱과 서비스 사이의 표준 규격이라고 이해했어요. 서버를 한 번 만들면 여러 클라이언트에서 재사용할 수 있습니다.", "created_at": "2026-12-09T17:00:00"}
+    ]
+  },
+  {
+    "title": "Agent가 같은 tool을 계속 호출해요",
+    "body": "검색 결과가 마음에 안 드는지 Agent가 search_posts를 같은 검색어로 계속 부르다가 비용만 나갑니다. 최대 반복 횟수 말고 막는 방법이 있을까요?",
+    "author": "student10",
+    "tags": ["Agent", "tool-use", "debugging"],
+    "created_at": "2026-12-10T09:45:00",
+    "comments": [
+      {"author": "student06", "body": "tool 이름과 입력을 묶어서 이미 호출한 조합이면 실행하지 않고 '이미 호출함' 결과를 돌려주세요. 그러면 모델이 다른 행동을 고릅니다.", "created_at": "2026-12-10T10:30:00"},
+      {"author": "student12", "body": "시스템 프롬프트에 '결과가 없으면 검색어를 바꿔라'를 넣는 것도 효과 있었어요.", "created_at": "2026-12-10T11:10:00"}
+    ]
+  },
+  {
+    "title": "프로세스와 스레드 차이, 문맥 교환 비용은 왜 다른가요?",
+    "body": "프로세스와 스레드의 차이는 메모리 공간을 공유하느냐로 이해했는데, 문맥 교환(context switching) 비용이 왜 프로세스 쪽이 더 큰지 헷갈립니다. 레지스터 저장은 둘 다 하는 것 같은데 무엇이 추가로 드는 건가요?",
+    "author": "student13",
+    "tags": ["운영체제", "프로세스", "스레드", "context-switch"],
+    "created_at": "2026-12-03T20:10:00",
+    "comments": [
+      {"author": "student04", "body": "프로세스 전환은 주소 공간이 바뀌니까 페이지 테이블을 바꾸고 TLB가 비워지는 비용이 추가돼요. 스레드는 같은 주소 공간이라 그게 없습니다.", "created_at": "2026-12-03T21:00:00"},
+      {"author": "student15", "body": "캐시도 다시 데워야 해서 체감 비용은 더 커요. 숫자로 보고 싶으면 perf로 측정해 보세요.", "created_at": "2026-12-03T22:15:00"}
+    ]
+  },
+  {
+    "title": "스레드를 많이 만들면 왜 오히려 느려지나요?",
+    "body": "웹 서버 실습에서 요청마다 스레드를 만들었더니 동시 접속이 많아지면 응답이 느려졌습니다. 스레드 수가 많을수록 빠를 줄 알았는데 이유가 궁금합니다.",
+    "author": "student14",
+    "tags": ["운영체제", "스레드", "성능"],
+    "created_at": "2026-12-04T13:00:00",
+    "comments": [
+      {"author": "student13", "body": "코어 수보다 스레드가 훨씬 많으면 스케줄링과 문맥 교환 비용이 커지고 메모리도 많이 씁니다. 스레드 풀을 쓰는 이유예요.", "created_at": "2026-12-04T14:20:00"}
+    ]
+  },
+  {
+    "title": "가상 메모리와 페이지 폴트 흐름 정리",
+    "body": "Pintos 가상 메모리 주차를 하면서 정리했습니다. 프로세스가 접근한 가상 주소에 해당하는 페이지가 메모리에 없으면 페이지 폴트가 발생하고, 커널이 디스크나 swap에서 페이지를 읽어 프레임에 올린 뒤 페이지 테이블을 갱신합니다. 이때 빈 프레임이 없으면 교체 정책으로 희생 페이지를 골라 내보냅니다.",
+    "author": "student15",
+    "tags": ["운영체제", "가상메모리", "pintos"],
+    "created_at": "2026-11-26T22:40:00",
+    "comments": [
+      {"author": "student03", "body": "lazy loading까지 넣으면 첫 접근 때 페이지 폴트가 일부러 나는 구조라는 게 포인트였어요.", "created_at": "2026-11-27T09:00:00"}
+    ]
+  },
+  {
+    "title": "mutex와 semaphore 차이가 뭔가요?",
+    "body": "둘 다 동기화 도구라는데 언제 무엇을 쓰는지 헷갈립니다. 이진 세마포어와 뮤텍스는 같은 건가요?",
+    "author": "student16",
+    "tags": ["운영체제", "동기화", "mutex"],
+    "created_at": "2026-11-28T11:30:00",
+    "comments": [
+      {"author": "student14", "body": "뮤텍스는 소유권이 있어서 잠근 스레드만 풀 수 있고, 세마포어는 개수를 세는 신호라 다른 스레드가 올려 줄 수도 있어요.", "created_at": "2026-11-28T12:10:00"},
+      {"author": "student02", "body": "Pintos에서 priority donation이 뮤텍스(lock)에만 적용되는 이유도 그 소유권 때문이었죠.", "created_at": "2026-11-28T13:00:00"}
+    ]
+  },
+  {
+    "title": "데드락 발생 조건 4가지 쉽게 외우는 법",
+    "body": "상호 배제, 점유 대기, 비선점, 순환 대기. 면접에서 자주 물어본다는데 예시와 함께 기억하는 방법이 있을까요?",
+    "author": "student17",
+    "tags": ["운영체제", "데드락", "면접"],
+    "created_at": "2026-11-24T19:20:00",
+    "comments": [
+      {"author": "student16", "body": "식사하는 철학자 문제로 네 조건을 하나씩 짚어 보면 잘 외워져요. 하나만 깨도 데드락은 안 생깁니다.", "created_at": "2026-11-24T20:00:00"}
+    ]
+  },
+  {
+    "title": "CPU 스케줄링: Round Robin의 time slice는 어떻게 정하나요?",
+    "body": "time slice가 너무 짧으면 문맥 교환이 많아지고, 너무 길면 FCFS처럼 된다고 하는데 실제 OS는 어떤 값을 쓰나요?",
+    "author": "student18",
+    "tags": ["운영체제", "스케줄링"],
+    "created_at": "2026-11-25T15:45:00",
+    "comments": [
+      {"author": "student18", "body": "Pintos 기본값은 4 tick이더라고요. 리눅스 CFS는 고정 slice 대신 가중치로 나눠 줍니다.", "created_at": "2026-11-25T18:00:00"}
+    ]
+  },
+  {
+    "title": "TCP 3-way handshake를 왜 3번 하나요?",
+    "body": "SYN, SYN-ACK, ACK 세 번인데 두 번이면 안 되는 이유가 궁금합니다.",
+    "author": "student19",
+    "tags": ["네트워크", "TCP"],
+    "created_at": "2026-11-23T10:00:00",
+    "comments": [
+      {"author": "student20", "body": "양쪽이 서로의 시작 sequence number를 확인해야 해서요. 두 번이면 서버는 자기 SYN이 잘 도착했는지 알 수 없습니다.", "created_at": "2026-11-23T11:00:00"}
+    ]
+  },
+  {
+    "title": "TCP와 UDP는 언제 무엇을 쓰나요?",
+    "body": "실시간 포커 서비스를 만들 때 WebSocket(TCP)을 썼는데, 게임은 UDP를 많이 쓴다고 들었습니다. 기준이 뭔가요?",
+    "author": "student20",
+    "tags": ["네트워크", "TCP", "UDP"],
+    "created_at": "2026-11-29T16:30:00",
+    "comments": [
+      {"author": "student19", "body": "순서와 신뢰성이 중요하면 TCP, 조금 잃어도 지연이 작아야 하면 UDP예요. 턴제 포커는 TCP가 맞습니다.", "created_at": "2026-11-29T17:10:00"}
+    ]
+  },
+  {
+    "title": "HTTPS에서 TLS handshake가 하는 일",
+    "body": "HTTPS가 HTTP에 TLS를 얹은 거라는데, handshake에서 인증서 확인과 키 교환이 어떤 순서로 일어나나요?",
+    "author": "student21",
+    "tags": ["네트워크", "HTTPS", "보안"],
+    "created_at": "2026-11-30T21:00:00",
+    "comments": [
+      {"author": "student21", "body": "정리해 보니 인증서로 서버를 확인하고, 키 교환으로 대칭키를 만든 뒤 그 키로 통신하는 흐름이었습니다.", "created_at": "2026-12-01T09:30:00"}
+    ]
+  },
+  {
+    "title": "DNS 조회가 느릴 때 확인할 것",
+    "body": "AWS에 올린 서비스 첫 접속이 유독 느린데, DNS 조회 때문일 수도 있다고 합니다. 어떻게 확인하나요?",
+    "author": "student22",
+    "tags": ["네트워크", "DNS", "AWS"],
+    "created_at": "2026-12-01T14:00:00",
+    "comments": [
+      {"author": "student22", "body": "dig로 응답 시간을 보고 TTL을 확인하면 된다고 해서 해 봤는데 DNS는 문제없고 서버 cold start였네요.", "created_at": "2026-12-01T18:00:00"}
+    ]
+  },
+  {
+    "title": "DP 점화식 세우는 감이 안 와요",
+    "body": "알고리즘 스터디에서 DP 문제만 나오면 막힙니다. 상태를 어떻게 정의하는지부터 막혀요. 연습 순서 추천 부탁드립니다.",
+    "author": "student23",
+    "tags": ["알고리즘", "DP", "스터디"],
+    "created_at": "2026-11-27T20:30:00",
+    "comments": [
+      {"author": "student24", "body": "작은 입력을 손으로 다 채워 보고 '마지막에 무엇을 했는가'로 경우를 나누면 점화식이 보여요.", "created_at": "2026-11-27T21:00:00"},
+      {"author": "student01", "body": "배낭 문제, LIS, LCS 순서로 풀면 상태 정의 패턴이 익숙해져요.", "created_at": "2026-11-27T22:10:00"}
+    ]
+  },
+  {
+    "title": "BFS와 DFS는 언제 무엇을 쓰나요?",
+    "body": "최단 거리 문제는 BFS라고 외웠는데 DFS로 풀어도 되는 경우와 안 되는 경우가 헷갈립니다.",
+    "author": "student24",
+    "tags": ["알고리즘", "그래프", "BFS"],
+    "created_at": "2026-11-26T18:00:00",
+    "comments": [
+      {"author": "student23", "body": "가중치가 없는 그래프의 최단 거리는 BFS가 보장해요. DFS는 경로 존재 여부나 백트래킹에 맞습니다.", "created_at": "2026-11-26T19:00:00"}
+    ]
+  },
+  {
+    "title": "다익스트라에서 음수 간선이 있으면 왜 안 되나요?",
+    "body": "우선순위 큐에서 꺼낸 노드는 확정이라고 하는데, 음수 간선이 있으면 그 가정이 깨지는 이유가 궁금합니다.",
+    "author": "student25",
+    "tags": ["알고리즘", "그래프", "최단경로"],
+    "created_at": "2026-12-02T10:30:00",
+    "comments": [
+      {"author": "student24", "body": "나중에 음수 간선으로 더 짧아질 수 있어서 '꺼낸 순간 확정'이 성립하지 않아요. 그럴 땐 벨만-포드를 씁니다.", "created_at": "2026-12-02T11:15:00"}
+    ]
+  },
+  {
+    "title": "Union-Find 경로 압축이 왜 빠른가요?",
+    "body": "find에서 루트를 찾으면서 부모를 루트로 바로 바꾸는 것까지는 알겠는데, 시간 복잡도가 거의 상수라는 게 와닿지 않습니다.",
+    "author": "student26",
+    "tags": ["알고리즘", "union-find", "자료구조"],
+    "created_at": "2026-12-05T15:00:00",
+    "comments": [
+      {"author": "student25", "body": "한 번 압축하면 다음 find부터는 깊이가 1이 되니까, 여러 번 호출할수록 평균 비용이 거의 안 늘어요.", "created_at": "2026-12-05T16:00:00"}
+    ]
+  },
+  {
+    "title": "Pintos 프로젝트 회고: 우선순위 스케줄링과 priority donation",
+    "body": "Pintos 1주차에서 가장 오래 걸린 건 priority donation이었습니다. 처음에는 ready list만 우선순위 순서로 정렬하면 끝날 줄 알았는데, lock을 기다리는 동안 높은 우선순위 스레드가 낮은 우선순위 스레드에 막히는 priority inversion 문제가 있었습니다. donation을 구현하면서 nested donation과 multiple donation을 처리해야 했고, lock을 풀 때 donation 목록에서 해당 lock과 관련된 항목만 지우고 남은 donation 중 최댓값으로 우선순위를 다시 계산하는 부분에서 버그가 많이 났습니다. 테스트 이름을 보고 어떤 상황을 확인하는지 먼저 그림으로 그린 다음 구현하니 훨씬 빨랐습니다. 또 하나 배운 점은 interrupt를 끄는 구간을 최소화해야 한다는 것입니다. 디버깅할 때는 printf보다 backtrace와 gdb를 쓰는 게 결국 시간을 아꼈습니다. 다음 주차에 다시 한다면 처음부터 자료구조 그림을 그리고 시작할 것 같습니다.",
+    "author": "student27",
+    "tags": ["회고", "pintos", "운영체제", "스케줄링"],
+    "created_at": "2026-11-24T23:00:00",
+    "comments": [
+      {"author": "student18", "body": "nested donation 깊이 제한(8단계) 넣는 거 저도 놓쳤었어요.", "created_at": "2026-11-25T09:20:00"}
+    ]
+  },
+  {
+    "title": "Malloc Lab 회고: implicit에서 segregated list까지",
+    "body": "처음에는 implicit free list로 점수가 낮았고, explicit free list로 바꾸고 나서 throughput이 크게 올랐습니다. 마지막에 segregated list까지 갔는데 realloc 최적화에서 시간을 많이 썼습니다.",
+    "author": "student28",
+    "tags": ["회고", "malloc", "메모리"],
+    "created_at": "2026-11-23T21:30:00",
+    "comments": [
+      {"author": "student26", "body": "realloc에서 다음 블록이 free면 합쳐서 제자리 확장하는 게 점수에 제일 컸어요.", "created_at": "2026-11-24T10:00:00"}
+    ]
+  },
+  {
+    "title": "Mini Redis 회고: 해시 테이블 리사이징",
+    "body": "키가 많아질 때 해시 테이블을 한 번에 두 배로 늘리니 그 순간 응답이 멈췄습니다. Redis처럼 점진적 rehash로 바꾸고 나서 지연이 안정됐습니다.",
+    "author": "student29",
+    "tags": ["회고", "redis", "자료구조"],
+    "created_at": "2026-12-06T22:00:00",
+    "comments": [
+      {"author": "student29", "body": "rehash 중에는 조회할 때 두 테이블을 모두 봐야 한다는 걸 놓쳐서 버그가 났었네요.", "created_at": "2026-12-07T09:00:00"}
+    ]
+  },
+  {
+    "title": "AI로 과제 코드를 짜면 실력이 안 느는 걸까요?",
+    "body": "요즘 Claude로 과제 코드를 거의 다 만들고 저는 이해하는 데 집중하고 있습니다. 그런데 코드를 직접 안 치니까 실력이 안 느는 것 같다는 말을 들었습니다. 다들 어떻게 생각하세요?",
+    "author": "student30",
+    "tags": ["AI", "공부법", "토론"],
+    "created_at": "2026-12-10T21:00:00",
+    "comments": [
+      {"author": "student17", "body": "이해만 하면 충분하다고 봐요. 어차피 현업에서도 AI로 짭니다.", "created_at": "2026-12-10T21:20:00"},
+      {"author": "student23", "body": "그건 핑계라고 생각해요. 직접 막혀 보지 않으면 절대 안 늘어요.", "created_at": "2026-12-10T21:35:00"},
+      {"author": "student17", "body": "핑계라는 말은 좀 심하지 않나요? 공부 방식은 사람마다 다르잖아요.", "created_at": "2026-12-10T21:50:00"},
+      {"author": "student23", "body": "말이 세게 나간 건 미안한데, 설명 못 하는 코드는 내 코드가 아니라는 생각은 그대로예요.", "created_at": "2026-12-10T22:05:00"},
+      {"author": "student02", "body": "AI가 만든 코드를 기술 면접처럼 스스로 설명해 보는 걸로 타협하면 어떨까요?", "created_at": "2026-12-10T22:30:00"}
+    ]
+  },
+  {
+    "title": "Claude에게 질문할 때 컨텍스트를 어떻게 줘야 하나요?",
+    "body": "새 채팅을 열 때마다 프로젝트 설명을 다시 해야 해서 번거롭습니다. 다들 프로젝트 맥락을 어떻게 유지하나요?",
+    "author": "student05",
+    "tags": ["AI", "Claude", "생산성"],
+    "created_at": "2026-12-11T10:00:00",
+    "comments": [
+      {"author": "student30", "body": "프로젝트 루트에 CLAUDE.md를 두고 결정 사항을 적어 두니까 Claude Code가 매번 읽어서 편해요.", "created_at": "2026-12-11T10:40:00"}
+    ]
+  },
+  {
+    "title": "Flask에서 세션 로그인 vs JWT",
+    "body": "입학시험 때는 JWT로 로그인했는데, 서버 세션 방식과 비교해서 장단점이 궁금합니다.",
+    "author": "student07",
+    "tags": ["웹", "Flask", "인증"],
+    "created_at": "2026-12-02T19:00:00",
+    "comments": [
+      {"author": "student08", "body": "세션은 서버가 상태를 갖고 즉시 만료시키기 쉽고, JWT는 서버가 상태를 안 가져서 확장은 쉽지만 강제 로그아웃이 어려워요.", "created_at": "2026-12-02T20:00:00"}
+    ]
+  },
+  {
+    "title": "CORS 에러가 계속 납니다",
+    "body": "프론트를 다른 포트에서 띄우니 fetch 요청이 CORS 에러로 막힙니다. 서버에서 무엇을 설정해야 하나요?",
+    "author": "student08",
+    "tags": ["웹", "CORS", "Flask"],
+    "created_at": "2026-12-12T11:00:00",
+    "comments": [
+      {"author": "student07", "body": "응답에 Access-Control-Allow-Origin 헤더가 있어야 해요. Flask면 flask-cors를 쓰거나 같은 서버에서 정적 파일을 서빙하면 아예 안 생깁니다.", "created_at": "2026-12-12T11:30:00"}
+    ]
+  },
+  {
+    "title": "git merge conflict 해결 순서",
+    "body": "팀 레포에서 같은 파일을 고쳐서 conflict가 났는데, 무엇부터 봐야 할지 모르겠습니다.",
+    "author": "student09",
+    "tags": ["git", "협업"],
+    "created_at": "2026-12-12T15:30:00",
+    "comments": [
+      {"author": "student10", "body": "git status로 충돌 파일을 보고, <<<<<<< 사이에서 둘 다 필요한지 판단한 다음 테스트 돌리고 add하세요.", "created_at": "2026-12-12T16:00:00"}
+    ]
+  },
+  {
+    "title": "Docker 이미지가 너무 커요",
+    "body": "Python 서버 이미지가 1GB가 넘습니다. 줄이는 방법이 있을까요?",
+    "author": "student11",
+    "tags": ["Docker", "배포"],
+    "created_at": "2026-12-09T20:00:00",
+    "comments": [
+      {"author": "student12", "body": "slim 베이스 이미지와 멀티 스테이지 빌드를 쓰고, pip 캐시를 지우면 많이 줄어요.", "created_at": "2026-12-09T20:30:00"}
+    ]
+  },
+  {
+    "title": "EC2 프리티어 끝나고 요금 폭탄 맞지 않으려면",
+    "body": "팀별 AWS 크레딧을 받았는데 실수로 비용이 많이 나올까 걱정입니다. 꼭 해야 할 설정이 있을까요?",
+    "author": "student12",
+    "tags": ["AWS", "비용", "배포"],
+    "created_at": "2026-12-13T10:00:00",
+    "comments": [
+      {"author": "student22", "body": "CloudWatch 결제 경보부터 걸고, 프로젝트 끝나면 EC2, RDS, 탄력적 IP를 꼭 지우세요. 안 쓰는 탄력적 IP도 요금이 나옵니다.", "created_at": "2026-12-13T10:30:00"}
+    ]
+  },
+  {
+    "title": "LLM 답변에 출처를 붙이는 방법",
+    "body": "RAG 답변에서 어떤 게시글을 참고했는지 보여 주라는 요구사항이 있습니다. 프롬프트로 시키는 게 맞나요, 코드로 붙이는 게 맞나요?",
+    "author": "student14",
+    "tags": ["RAG", "LLM", "프롬프트"],
+    "created_at": "2026-12-11T14:00:00",
+    "comments": [
+      {"author": "student04", "body": "검색된 글 목록은 코드가 확실하게 붙이고, 본문 안에서는 [#글번호] 형식으로 인용하라고 프롬프트에 쓰는 게 안정적이었어요.", "created_at": "2026-12-11T15:00:00"}
+    ]
+  },
+  {
+    "title": "Agent 실행 로그는 어떻게 남기나요?",
+    "body": "Agent가 어떤 순서로 무엇을 호출했는지 나중에 보고 싶습니다. 로그를 어떤 형태로 저장하면 좋을까요?",
+    "author": "student16",
+    "tags": ["Agent", "로그", "debugging"],
+    "created_at": "2026-12-12T20:00:00",
+    "comments": [
+      {"author": "student10", "body": "실행 한 번을 run으로 묶고, step마다 모델 판단, tool 이름, 입력, 결과, 소요 시간을 JSON으로 쌓아 두면 나중에 화면으로 다시 보여 주기 좋아요.", "created_at": "2026-12-12T21:00:00"}
+    ]
+  },
+  {
+    "title": "이번 주 RAG 과제 같이 공부할 사람",
+    "body": "오늘 저녁 코어타임에 embedding 유사도 실험을 같이 해 볼 분 구합니다. 각자 게시글 10개씩 가져와서 검색 결과를 비교해 보면 재밌을 것 같아요.",
+    "author": "student19",
+    "tags": ["RAG", "스터디", "embedding"],
+    "created_at": "2026-12-13T13:00:00",
+    "comments": [
+      {"author": "student03", "body": "저 참여할게요! 기준값을 같이 정해 보면 좋겠네요.", "created_at": "2026-12-13T13:30:00"}
+    ]
+  },
+  {
+    "title": "MNIST 신경망을 직접 구현하며 배운 것",
+    "body": "numpy로 forward와 backward를 직접 짜 보니 프레임워크가 해 주던 일을 이해하게 됐습니다. 특히 softmax와 cross entropy를 같이 미분하면 식이 간단해지는 게 인상적이었습니다.",
+    "author": "student21",
+    "tags": ["회고", "딥러닝", "MNIST"],
+    "created_at": "2026-12-05T21:00:00",
+    "comments": [
+      {"author": "student20", "body": "gradient check로 수치 미분과 비교해 보는 게 디버깅에 제일 도움 됐어요.", "created_at": "2026-12-06T10:00:00"}
+    ]
+  },
+  {
+    "title": "Transformer attention의 Q, K, V가 헷갈려요",
+    "body": "Q는 질문, K는 열쇠, V는 값이라는 비유는 들었는데 실제 계산에서 무엇을 곱하는지 정리가 안 됩니다.",
+    "author": "student26",
+    "tags": ["딥러닝", "Transformer", "attention"],
+    "created_at": "2026-12-07T19:00:00",
+    "comments": [
+      {"author": "student21", "body": "Q와 K의 내적으로 어느 token을 볼지 점수를 내고, softmax한 가중치로 V를 섞는다고 보면 돼요. 마스크로 미래 token은 0으로 막고요.", "created_at": "2026-12-07T20:00:00"}
+    ]
+  }
+]

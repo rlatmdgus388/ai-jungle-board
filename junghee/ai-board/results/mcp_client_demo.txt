@@ -1,0 +1,282 @@
+
+=== tools/list
+[
+  {
+    "name": "search_posts",
+    "description": "게시글을 검색한다. query는 의미 기반(embedding) 검색, tag와 날짜 범위(YYYY-MM-DD)로 거를 수 있다.",
+    "input_schema": {
+      "properties": {
+        "query": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Query"
+        },
+        "tag": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tag"
+        },
+        "date_from": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Date From"
+        },
+        "date_to": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Date To"
+        },
+        "limit": {
+          "default": 5,
+          "title": "Limit",
+          "type": "integer"
+        }
+      },
+      "type": "object",
+      "title": "search_postsArguments"
+    }
+  },
+  {
+    "name": "get_post",
+    "description": "게시글 ID로 본문, 태그, 댓글 전체를 조회한다.",
+    "input_schema": {
+      "properties": {
+        "post_id": {
+          "title": "Post Id",
+          "typ
+  ...(생략)
+
+=== tools/call search_posts {"query": "문맥 교환 비용", "limit": 3}  (is_error=False)
+[
+  {
+    "ok": true,
+    "tool": "search_posts",
+    "result": {
+      "mode": "semantic",
+      "relevance_rule": "z ≥ 2.8",
+      "count": 3,
+      "posts": [
+        {
+          "id": 6,
+          "title": "프로세스와 스레드 차이, 문맥 교환 비용은 왜 다른가요?",
+          "author": "student13",
+          "tags": [
+            "context-switch",
+            "스레드",
+            "운영체제",
+            "프로세스"
+          ],
+          "created_at": "2026-12-03T20:10:00",
+          "comment_count": 2,
+          "score": 0.855,
+          "z": 3.76,
+          "relevant": true
+        },
+        {
+          "id": 1,
+          "title": "RAG에서 chunk size는 어떻게 정하나요?",
+          "author": "student01",
+          "tags": [
+            "RAG",
+            "chunking",
+            "embedding"
+          ],
+          "created_at": "2026-12-08T09:30:00",
+          "comment_count": 3,
+          "score": 0.81,
+          "z": 1.27,
+          "relevant": false
+        },
+        {
+          "id": 29,
+          "title": "EC2 프리티어 끝나고 요금 폭탄 맞지 않으려면",
+          "author": "student12",
+          "tags": [
+            "AWS",
+            "배포",
+            "비용"
+          ],
+          "created_at": "2026-12-13T10:00:00",
+          "comment_count": 1,
+          "score": 0.808,
+          "z": 1.16,
+          "relevant": false
+        }
+      ]
+    }
+  }
+]
+
+=== tools/call get_post {"post_id": 6}  (is_error=False)
+[
+  {
+    "ok": true,
+    "tool": "get_post",
+    "result": {
+      "id": 6,
+      "title": "프로세스와 스레드 차이, 문맥 교환 비용은 왜 다른가요?",
+      "body": "프로세스와 스레드의 차이는 메모리 공간을 공유하느냐로 이해했는데, 문맥 교환(context switching) 비용이 왜 프로세스 쪽이 더 큰지 헷갈립니다. 레지스터 저장은 둘 다 하는 것 같은데 무엇이 추가로 드는 건가요?",
+      "author": "student13",
+      "created_at": "2026-12-03T20:10:00",
+      "tags": [
+        "context-switch",
+        "스레드",
+        "운영체제",
+        "프로세스"
+      ],
+      "comments": [
+        {
+          "id": 11,
+          "author": "student04",
+          "body": "프로세스 전환은 주소 공간이 바뀌니까 페이지 테이블을 바꾸고 TLB가 비워지는 비용이 추가돼요. 스레드는 같은 주소 공간이라 그게 없습니다.",
+          "created_at": "2026-12-03T21:00:00"
+        },
+        {
+          "id": 12,
+          "author": "student15",
+          "body": "캐시도 다시 데워야 해서 체감 비용은 더 커요. 숫자로 보고 싶으면 perf로 측정해 보세요.",
+          "created_at": "2026-12-03T22:15:00"
+        }
+      ]
+    }
+  }
+]
+
+=== tools/call suggest_tags {"title": "스레드 문맥 교환이 왜 프로세스보다 싼가요?"}  (is_error=False)
+[
+  {
+    "ok": true,
+    "tool": "suggest_tags",
+    "result": {
+      "tags": [
+        "스레드",
+        "프로세스",
+        "context-switch"
+      ],
+      "candidates": [
+        {
+          "tag": "스레드",
+          "score": 1.414
+        },
+        {
+          "tag": "프로세스",
+          "score": 1.414
+        },
+        {
+          "tag": "context-switch",
+          "score": 0.914
+        },
+        {
+          "tag": "운영체제",
+          "score": 0.914
+        }
+      ]
+    }
+  }
+]
+
+=== tools/call detect_duplicate {"title": "프로세스와 스레드 문맥 교환 비용 차이", "body": "TLB 때문인가요?"}  (is_error=False)
+[
+  {
+    "ok": true,
+    "tool": "detect_duplicate",
+    "result": {
+      "duplicate_level": "높음",
+      "advice": "거의 같은 질문이 있습니다. 새 글 대신 기존 글에 댓글로 묻는 것을 추천합니다.",
+      "candidates": [
+        {
+          "id": 6,
+          "title": "프로세스와 스레드 차이, 문맥 교환 비용은 왜 다른가요?",
+          "score": 0.918,
+          "z": 4.59,
+          "level": "높음"
+        },
+        {
+          "id": 7,
+          "title": "스레드를 많이 만들면 왜 오히려 느려지나요?",
+          "score": 0.852,
+          "z": 1.96,
+          "level": "낮음"
+        },
+        {
+          "id": 20,
+          "title": "Pintos 프로젝트 회고: 우선순위 스케줄링과 priority donation",
+          "score": 0.829,
+          "z": 1.01,
+          "level": "낮음"
+        },
+        {
+          "id": 9,
+          "title": "mutex와 semaphore 차이가 뭔가요?",
+          "score": 0.825,
+          "z": 0.85,
+          "level": "낮음"
+        },
+        {
+          "id": 14,
+          "title": "HTTPS에서 TLS handshake가 하는 일",
+          "score": 0.824,
+          "z": 0.82,
+          "level": "낮음"
+        }
+      ],
+      "rule": "z ≥ 3.8: 높음, z ≥ 3.0: 중간"
+    }
+  }
+]
+
+=== tools/call get_post {"post_id": 9999}  (is_error=True)
+[
+  {
+    "ok": false,
+    "tool": "get_post",
+    "error": {
+      "code": "NOT_FOUND",
+      "message": "9999번 게시글이 없습니다",
+      "details": []
+    }
+  }
+]
+
+=== tools/call search_posts {"limit": 50}  (is_error=True)
+[
+  {
+    "ok": false,
+    "tool": "search_posts",
+    "error": {
+      "code": "INVALID_INPUT",
+      "message": "입력값이 올바르지 않습니다",
+      "details": [
+        "'limit'는 10 이하여야 합니다"
+      ]
+    }
+  }
+]

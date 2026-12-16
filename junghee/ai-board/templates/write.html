@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}글쓰기{% endblock %}
+{% block nav_write %}on{% endblock %}
+{% block content %}
+<div class="split">
+  <section class="card">
+    <h1>게시글 작성</h1>
+    <form id="writeForm" class="stack">
+      <input id="title" placeholder="제목" maxlength="200">
+      <textarea id="body" rows="9" placeholder="본문"></textarea>
+      <input id="tags" placeholder="태그 (쉼표로 구분, 예: 운영체제, 스레드)">
+      <input id="author" placeholder="작성자 (예: student01)">
+      <div class="row">
+        <button class="btn ai" type="button" id="checkBtn">🤖 AI로 점검</button>
+        <button class="btn primary" type="submit">저장</button>
+      </div>
+      <p class="error" id="wError"></p>
+    </form>
+  </section>
+
+  <section class="card" id="aiPanel">
+    <h2>AI 점검 결과</h2>
+    <p class="muted" id="aiHint">초안을 쓰고 "AI로 점검"을 누르면 Agent가 유사 글 검색 → 상세 조회 → 태그 추천을 거쳐 제안합니다.</p>
+    <div id="aiResult"></div>
+  </section>
+</div>
+{% endblock %}
+{% block script %}
+<script>
+let lastSuggestion = null;
+$("#checkBtn").addEventListener("click", async () => {
+  const draft = { title: $("#title").value.trim(), body: $("#body").value.trim() };
+  if (!draft.title && !draft.body) { $("#wError").textContent = "제목이나 본문을 먼저 입력하세요."; return; }
+  if (!draft.title) draft.title = draft.body.split("\n")[0].slice(0, 80);
+  $("#wError").textContent = "";
+  $("#aiHint").style.display = "none";
+  $("#aiResult").innerHTML = `<span class="spin"></span> Agent 실행 중… (tool을 고르고 실행하는 중)`;
+  const btn = $("#checkBtn"); btn.disabled = true;
+  try {
+    const run = await api("/api/agent/run", { method: "POST", body: { request: "이 질문을 게시판에 새 글로 올려도 될까?", draft } });
+    lastSuggestion = run;
+    $("#aiResult").innerHTML = renderRun(run) + `
+      <div class="row"><button class="btn" type="button" id="applyBtn">추천 제목·태그 적용</button></div>`;
+    $("#applyBtn").addEventListener("click", applySuggestion);
+  } catch (err) {
+    $("#aiResult").innerHTML = `<p class="error">${esc(err.message)}</p>`;
+  } finally { btn.disabled = false; }
+});
+
+function applySuggestion() {
+  const text = lastSuggestion?.answer || "";
+  const title = section(text, "개선된 제목");
+  const tags = section(text, "추천 태그");
+  if (title) $("#title").value = title.split("\n")[0].replace(/^[-*\s"“]+|["”]+$/g, "").trim();
+  if (tags) $("#tags").value = tags.split("\n")[0].replace(/[#`*]/g, "").split(/[,·\s]+/).filter(Boolean).join(", ");
+}
+function section(text, name) {
+  const m = text.match(new RegExp(`##\\s*${name}[^\\n]*\\n([\\s\\S]*?)(?=\\n##|\\n---|$)`));
+  return m ? m[1].trim() : "";
+}
+
+$("#writeForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("#wError").textContent = "";
+  try {
+    const p = await api("/api/posts", { method: "POST", body: {
+      title: $("#title").value, body: $("#body").value, author: $("#author").value,
+      tags: $("#tags").value.split(",").map((t) => t.trim()).filter(Boolean) } });
+    location.href = `/posts/${p.id}`;
+  } catch (err) { $("#wError").textContent = err.message; }
+});
+</script>
+{% endblock %}
